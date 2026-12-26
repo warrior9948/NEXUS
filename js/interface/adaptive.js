@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS ADAPTIVE INTERFACE ENGINE
-   Version: 0.4.9
+   Version: 0.5.0
 ========================================== */
 
 import DeviceEngine from "./device.js";
@@ -16,6 +16,10 @@ const AdaptiveEngine = {
     initialized: false,
 
     currentDevice: null,
+
+    deviceUnsubscribe: null,
+
+    settingsUnsubscribe: null,
 
     // Select interface using saved preferences
     selectInterface(device) {
@@ -44,6 +48,10 @@ const AdaptiveEngine = {
     // Apply selected interface
     applyInterface(device) {
 
+        if (!device) {
+            return null;
+        }
+
         this.currentDevice = device;
 
         const selected = this.selectInterface(device);
@@ -62,7 +70,8 @@ const AdaptiveEngine = {
         root.dataset.os = device.os;
         root.dataset.device = device.type;
 
-        const changed = this.activeInterface !== selected;
+        const changed =
+            this.activeInterface !== selected;
 
         this.activeInterface = selected;
 
@@ -90,13 +99,59 @@ const AdaptiveEngine = {
             return false;
         }
 
-        InterfaceSettings.set("interfaceMode", mode);
+        return InterfaceSettings.set(
+            "interfaceMode",
+            mode
+        );
 
-        if (this.currentDevice) {
-            this.applyInterface(this.currentDevice);
+    },
+
+    // Subscribe to device changes
+    subscribeToDevice() {
+
+        if (this.deviceUnsubscribe) {
+
+            this.deviceUnsubscribe();
+
+            this.deviceUnsubscribe = null;
+
         }
 
-        return true;
+        this.deviceUnsubscribe =
+            DeviceEngine.onChange((updatedDevice) => {
+
+                this.applyInterface(updatedDevice);
+
+            });
+
+    },
+
+    // Subscribe to settings changes
+    subscribeToSettings() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange((change) => {
+
+                if (
+                    change.name === "interfaceMode" &&
+                    this.currentDevice
+                ) {
+
+                    this.applyInterface(
+                        this.currentDevice
+                    );
+
+                }
+
+            });
 
     },
 
@@ -111,41 +166,48 @@ const AdaptiveEngine = {
 
         this.applyInterface(device);
 
-        DeviceEngine.onChange((updatedDevice) => {
-            this.applyInterface(updatedDevice);
-        });
+        this.subscribeToDevice();
 
-        InterfaceSettings.onChange((change) => {
-
-            if (
-                change.name === "interfaceMode" &&
-                this.currentDevice
-            ) {
-                this.applyInterface(this.currentDevice);
-            }
-
-        });
+        this.subscribeToSettings();
 
         this.initialized = true;
 
-        console.log("NEXUS Adaptive Engine Online");
+        console.log(
+            "NEXUS Adaptive Engine Online"
+        );
 
         return this.activeInterface;
 
     },
 
+    // Get active interface
     getActiveInterface() {
+
         return this.activeInterface;
+
     },
 
+    // Register interface change callback
     onChange(callback) {
 
-        if (typeof callback === "function") {
-            this.callbacks.push(callback);
+        if (typeof callback !== "function") {
+            return null;
         }
+
+        this.callbacks.push(callback);
+
+        return () => {
+
+            this.callbacks =
+                this.callbacks.filter(
+                    item => item !== callback
+                );
+
+        };
 
     },
 
+    // Notify registered systems
     notify(device) {
 
         this.callbacks.forEach(callback => {
@@ -153,8 +215,11 @@ const AdaptiveEngine = {
             try {
 
                 callback({
+
                     interface: this.activeInterface,
+
                     device
+
                 });
 
             } catch (error) {
@@ -167,6 +232,51 @@ const AdaptiveEngine = {
             }
 
         });
+
+    },
+
+    // Shut down adaptive system
+    destroy() {
+
+        if (this.deviceUnsubscribe) {
+
+            this.deviceUnsubscribe();
+
+            this.deviceUnsubscribe = null;
+
+        }
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.callbacks = [];
+
+        this.activeInterface = null;
+
+        this.currentDevice = null;
+
+        this.initialized = false;
+
+        const root = document.documentElement;
+
+        root.classList.remove(
+            "nexus-mobile",
+            "nexus-desktop",
+            "nexus-windows"
+        );
+
+        delete root.dataset.interface;
+        delete root.dataset.os;
+        delete root.dataset.device;
+
+        console.log(
+            "NEXUS Adaptive Engine Offline"
+        );
 
     }
 
