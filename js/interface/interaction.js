@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS ADAPTIVE INTERACTION ENGINE
-   Version: 0.5.0
+   Version: 0.5.1
 ========================================== */
 
 import InterfaceSettings from "./settings.js";
@@ -11,6 +11,8 @@ const InteractionEngine = {
     initialized: false,
 
     inputMode: "unknown",
+
+    settingsUnsubscribe: null,
 
     settings: {
 
@@ -30,17 +32,10 @@ const InteractionEngine = {
 
         const saved = InterfaceSettings.getAll();
 
-        this.settings.touch =
-            saved.touchControls;
-
-        this.settings.mouse =
-            saved.mouseControls;
-
-        this.settings.keyboard =
-            saved.keyboardControls;
-
-        this.settings.gestures =
-            saved.gestures;
+        this.settings.touch = saved.touchControls;
+        this.settings.mouse = saved.mouseControls;
+        this.settings.keyboard = saved.keyboardControls;
+        this.settings.gestures = saved.gestures;
 
         this.applySettings();
 
@@ -203,6 +198,46 @@ const InteractionEngine = {
 
     },
 
+    // Subscribe to central settings
+    subscribeToSettings() {
+
+        // Remove any previous subscription
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange((change) => {
+
+                const centralNames = {
+
+                    touchControls: "touch",
+                    mouseControls: "mouse",
+                    keyboardControls: "keyboard",
+                    gestures: "gestures"
+
+                };
+
+                const localName =
+                    centralNames[change.name];
+
+                if (localName) {
+
+                    this.settings[localName] =
+                        change.value;
+
+                    this.applySettings();
+
+                }
+
+            });
+
+    },
+
     // Initialize interaction engine
     initialize() {
 
@@ -214,28 +249,7 @@ const InteractionEngine = {
 
         this.loadSettings();
 
-        InterfaceSettings.onChange((change) => {
-
-            const centralNames = {
-
-                touchControls: "touch",
-                mouseControls: "mouse",
-                keyboardControls: "keyboard",
-                gestures: "gestures"
-
-            };
-
-            const localName = centralNames[change.name];
-
-            if (localName) {
-
-                this.settings[localName] = change.value;
-
-                this.applySettings();
-
-            }
-
-        });
+        this.subscribeToSettings();
 
         this.initialized = true;
 
@@ -245,8 +259,11 @@ const InteractionEngine = {
         );
 
         this.emit("initialized", {
+
             mode: this.inputMode,
+
             inputs: this.detectInputs()
+
         });
 
         return this.inputMode;
@@ -255,6 +272,15 @@ const InteractionEngine = {
 
     // Shut down engine
     destroy() {
+
+        // Unsubscribe from central settings
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
 
         this.callbacks = [];
 
@@ -269,6 +295,7 @@ const InteractionEngine = {
         delete root.dataset.inputMode;
 
         this.initialized = false;
+
         this.inputMode = "unknown";
 
         console.log(
