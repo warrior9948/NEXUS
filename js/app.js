@@ -102,6 +102,27 @@ GestureEngine.initialize();
 
         });
 
+       
+        // Synchronize central settings with active interface
+        InterfaceSettings.onChange(() => {
+
+            if (
+                this.activeInterfaceEngine &&
+                this.activeInterfaceEngine.initialized
+            ) {
+
+                this.activeInterfaceEngine.loadSettings();
+
+                console.log(
+                    "NEXUS Interface Settings Synchronized"
+                );
+
+            }
+
+        });
+
+       
+
         // Apply saved theme
         ThemeEngine.initialize();
 
