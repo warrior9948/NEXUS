@@ -1,9 +1,4 @@
 
-/* ==========================================
-   NEXUS GESTURE ENGINE
-   Version: 0.4.8
-========================================== */
-
 import Router from "../router.js";
 import { NEXUS_CONFIG } from "../config.js";
 
@@ -11,11 +6,12 @@ const GestureEngine = {
 
     startX: 0,
     startY: 0,
-
     minSwipeDistance: 70,
     isTracking: false,
 
     initialize() {
+
+        console.log("NEXUS GESTURES READY");
 
         document.addEventListener(
             "touchstart",
@@ -29,31 +25,14 @@ const GestureEngine = {
             { passive: true }
         );
 
-        console.log("NEXUS Gesture Engine initialized.");
-
     },
 
     handleStart(event) {
 
-        if (event.touches.length !== 1) {
-            this.isTracking = false;
-            return;
-        }
+        if (event.touches.length !== 1) return;
 
-        const target = event.target;
-
-        // Ignore interactive elements
-        if (target.closest(
-            "input, textarea, select, button, a, [contenteditable='true']"
-        )) {
-            this.isTracking = false;
-            return;
-        }
-
-        const touch = event.touches[0];
-
-        this.startX = touch.clientX;
-        this.startY = touch.clientY;
+        this.startX = event.touches[0].clientX;
+        this.startY = event.touches[0].clientY;
 
         this.isTracking = true;
 
@@ -61,62 +40,39 @@ const GestureEngine = {
 
     handleEnd(event) {
 
-        if (!this.isTracking || !event.changedTouches.length) {
-            return;
-        }
+        if (!this.isTracking) return;
+
+        this.isTracking = false;
+
+        if (!event.changedTouches.length) return;
 
         const touch = event.changedTouches[0];
 
         const deltaX = touch.clientX - this.startX;
         const deltaY = touch.clientY - this.startY;
 
-        this.isTracking = false;
+        console.log("Swipe detected:", deltaX, deltaY);
 
-        // Ignore vertical scrolling
-        if (Math.abs(deltaY) >= Math.abs(deltaX)) {
-            return;
-        }
+        if (Math.abs(deltaX) < this.minSwipeDistance) return;
 
-        if (Math.abs(deltaX) < this.minSwipeDistance) {
-            return;
-        }
+        if (Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
-        if (deltaX < 0) {
-            this.navigateNext();
-        } else {
-            this.navigatePrevious();
-        }
-
-    },
-
-    getModules() {
-        return NEXUS_CONFIG.modules;
-    },
-
-    navigateNext() {
-
-        const modules = this.getModules();
+        const modules = NEXUS_CONFIG.modules;
 
         const currentIndex = modules.findIndex(
             module => module.id === Router.getCurrentView()
         );
 
-        if (currentIndex >= 0 && currentIndex < modules.length - 1) {
+        if (currentIndex === -1) return;
+
+        if (deltaX < 0 && currentIndex < modules.length - 1) {
+
             Router.navigate(modules[currentIndex + 1].id);
-        }
 
-    },
+        } else if (deltaX > 0 && currentIndex > 0) {
 
-    navigatePrevious() {
-
-        const modules = this.getModules();
-
-        const currentIndex = modules.findIndex(
-            module => module.id === Router.getCurrentView()
-        );
-
-        if (currentIndex > 0) {
             Router.navigate(modules[currentIndex - 1].id);
+
         }
 
     }
