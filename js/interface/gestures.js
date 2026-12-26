@@ -1,48 +1,142 @@
 
+/* ==========================================
+   NEXUS GESTURE ENGINE
+   Version: 0.5.0
+========================================== */
+
 import Router from "../router.js";
 import { NEXUS_CONFIG } from "../config.js";
+import InterfaceSettings from "./settings.js";
 
 const GestureEngine = {
 
+    initialized: false,
+
+    enabled: true,
+
     startX: 0,
     startY: 0,
-    minSwipeDistance: 70,
-    isTracking: false,
 
+    lastTapTime: 0,
+
+    minSwipeDistance: 70,
+    maxSwipeDeviation: 60,
+    doubleTapDelay: 300,
+    longPressDelay: 600,
+
+    isTracking: false,
+    longPressTimer: null,
+
+    handlers: {},
+
+    // Check central gesture preference
+    loadSettings() {
+
+        this.enabled = InterfaceSettings.get("gestures");
+
+    },
+
+    // Start gesture tracking
     initialize() {
 
-        console.log("NEXUS GESTURES READY");
+        if (this.initialized) {
+            return true;
+        }
+
+        this.loadSettings();
+
+        this.handlers.start = (event) =>
+            this.handleStart(event);
+
+        this.handlers.end = (event) =>
+            this.handleEnd(event);
+
+        this.handlers.cancel = () =>
+            this.handleCancel();
 
         document.addEventListener(
             "touchstart",
-            (event) => this.handleStart(event),
+            this.handlers.start,
             { passive: true }
         );
 
         document.addEventListener(
             "touchend",
-            (event) => this.handleEnd(event),
+            this.handlers.end,
             { passive: true }
         );
 
+        document.addEventListener(
+            "touchcancel",
+            this.handlers.cancel,
+            { passive: true }
+        );
+
+        InterfaceSettings.onChange((change) => {
+
+            if (change.name === "gestures") {
+
+                this.setEnabled(change.value);
+
+            }
+
+        });
+
+        this.initialized = true;
+
+        console.log(
+            "NEXUS Gesture Engine Online:",
+            this.enabled
+        );
+
+        return true;
+
     },
 
+    // Detect gesture start
     handleStart(event) {
 
-        if (event.touches.length !== 1) return;
+        if (!this.enabled) return;
 
-        this.startX = event.touches[0].clientX;
-        this.startY = event.touches[0].clientY;
+        if (event.touches.length !== 1) {
+
+            this.handleCancel();
+            return;
+
+        }
+
+        const touch = event.touches[0];
+
+        this.startX = touch.clientX;
+        this.startY = touch.clientY;
 
         this.isTracking = true;
 
+        clearTimeout(this.longPressTimer);
+
+        this.longPressTimer = setTimeout(() => {
+
+            if (this.isTracking) {
+
+                this.emit("longpress", {
+                    x: this.startX,
+                    y: this.startY
+                });
+
+            }
+
+        }, this.longPressDelay);
+
     },
 
+    // Detect gesture end
     handleEnd(event) {
 
-        if (!this.isTracking) return;
+        if (!this.enabled || !this.isTracking) return;
 
         this.isTracking = false;
+
+        clearTimeout(this.longPressTimer);
 
         if (!event.changedTouches.length) return;
 
@@ -51,11 +145,49 @@ const GestureEngine = {
         const deltaX = touch.clientX - this.startX;
         const deltaY = touch.clientY - this.startY;
 
-        console.log("Swipe detected:", deltaX, deltaY);
+        const distance = Math.hypot(deltaX, deltaY);
 
-        if (Math.abs(deltaX) < this.minSwipeDistance) return;
+        // Ignore long press movement
+        if (distance < 15) {
 
-        if (Math.abs(deltaX) <= Math.abs(deltaY)) return;
+            const now = Date.now();
+
+            if (now - this.lastTapTime <= this.doubleTapDelay) {
+
+                this.emit("doubletap", {
+                    x: touch.clientX,
+                    y: touch.clientY
+                });
+
+                this.lastTapTime = 0;
+
+            } else {
+
+                this.lastTapTime = now;
+
+            }
+
+            return;
+
+        }
+
+        // Ignore gestures with excessive vertical deviation
+        if (
+            Math.abs(deltaX) < this.minSwipeDistance ||
+            Math.abs(deltaX) <= Math.abs(deltaY) ||
+            Math.abs(deltaY) > this.maxSwipeDeviation
+        ) {
+
+            return;
+
+        }
+
+        this.handleSwipe(deltaX, deltaY);
+
+    },
+
+    // Handle horizontal navigation
+    handleSwipe(deltaX, deltaY) {
 
         const modules = NEXUS_CONFIG.modules;
 
@@ -65,15 +197,112 @@ const GestureEngine = {
 
         if (currentIndex === -1) return;
 
-        if (deltaX < 0 && currentIndex < modules.length - 1) {
+        if (
+            deltaX < 0 &&
+            currentIndex < modules.length - 1
+        ) {
 
-            Router.navigate(modules[currentIndex + 1].id);
+            Router.navigate(
+                modules[currentIndex + 1].id
+            );
 
-        } else if (deltaX > 0 && currentIndex > 0) {
+        } else if (
+            deltaX > 0 &&
+            currentIndex > 0
+        ) {
 
-            Router.navigate(modules[currentIndex - 1].id);
+            Router.navigate(
+                modules[currentIndex - 1].id
+            );
 
         }
+
+        this.emit("swipe", {
+            direction: deltaX < 0 ? "left" : "right",
+            deltaX,
+            deltaY
+        });
+
+    },
+
+    // Cancel tracking
+    handleCancel() {
+
+        this.isTracking = false;
+
+        clearTimeout(this.longPressTimer);
+
+    },
+
+    // Enable or disable gestures
+    setEnabled(value) {
+
+        this.enabled = Boolean(value);
+
+        if (!this.enabled) {
+            this.handleCancel();
+        }
+
+        console.log(
+            "NEXUS Gestures:",
+            this.enabled ? "Enabled" : "Disabled"
+        );
+
+    },
+
+    // Emit gesture events
+    emit(name, data = {}) {
+
+        document.dispatchEvent(
+            new CustomEvent("nexus:gesture", {
+                detail: {
+                    name,
+                    ...data
+                }
+            })
+        );
+
+    },
+
+    // Shut down gesture system
+    destroy() {
+
+        this.handleCancel();
+
+        if (this.handlers.start) {
+
+            document.removeEventListener(
+                "touchstart",
+                this.handlers.start
+            );
+
+        }
+
+        if (this.handlers.end) {
+
+            document.removeEventListener(
+                "touchend",
+                this.handlers.end
+            );
+
+        }
+
+        if (this.handlers.cancel) {
+
+            document.removeEventListener(
+                "touchcancel",
+                this.handlers.cancel
+            );
+
+        }
+
+        this.handlers = {};
+
+        this.initialized = false;
+
+        console.log(
+            "NEXUS Gesture Engine Offline"
+        );
 
     }
 
