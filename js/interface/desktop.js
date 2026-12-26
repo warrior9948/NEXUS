@@ -1,19 +1,44 @@
 
 /* ==========================================
    NEXUS DESKTOP INTERFACE ENGINE
-   Version: 0.4.2
+   Version: 0.4.9
 ========================================== */
+
+import InterfaceSettings from "./settings.js";
 
 const DesktopInterface = {
 
     initialized: false,
 
     settings: {
+
         keyboardControls: true,
         mouseControls: true,
         multiPanel: true,
         floatingWindows: true,
         expandedWorkspace: true
+
+    },
+
+    // Load saved preferences
+    loadSettings() {
+
+        const saved = InterfaceSettings.getAll();
+
+        this.settings.keyboardControls =
+            saved.keyboardControls;
+
+        this.settings.mouseControls =
+            saved.mouseControls;
+
+        this.settings.floatingWindows =
+            saved.floatingWindows;
+
+        this.settings.expandedWorkspace =
+            saved.expandedWorkspace;
+
+        this.applySettings();
+
     },
 
     // Apply desktop settings
@@ -40,6 +65,11 @@ const DesktopInterface = {
 
         root.dataset.floatingWindows =
             this.settings.floatingWindows
+                ? "enabled"
+                : "disabled";
+
+        root.dataset.expandedWorkspace =
+            this.settings.expandedWorkspace
                 ? "enabled"
                 : "disabled";
 
@@ -71,7 +101,7 @@ const DesktopInterface = {
             return true;
         }
 
-        this.applySettings();
+        this.loadSettings();
 
         const input = this.detectInput();
 
@@ -102,7 +132,11 @@ const DesktopInterface = {
             return false;
         }
 
-        this.settings[name] = Boolean(value);
+        if (typeof value !== "boolean") {
+            return false;
+        }
+
+        this.settings[name] = value;
 
         this.applySettings();
 
@@ -127,6 +161,7 @@ const DesktopInterface = {
         delete root.dataset.mouseControls;
         delete root.dataset.multiPanel;
         delete root.dataset.floatingWindows;
+        delete root.dataset.expandedWorkspace;
 
         this.initialized = false;
 
