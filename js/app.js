@@ -1,20 +1,67 @@
 
 /* ==========================================
    NEXUS APPLICATION CONTROLLER
-   Version: 0.2.1
+   Version: 0.3.0
 ========================================== */
 
+// Existing core systems
 import { NEXUS_CONFIG } from "./config.js";
-
-import StorageEngine from "./storage.js";
 import Router from "./router.js";
 import ClockEngine from "./clock.js";
 import ThemeEngine from "./theme.js";
 import EventEngine from "./events.js";
 
+// Adaptive interface systems
+import DeviceEngine from "./interface/device.js";
+import AdaptiveEngine from "./interface/adaptive.js";
+import MobileInterface from "./interface/mobile.js";
+import DesktopInterface from "./interface/desktop.js";
+import LayoutEngine from "./interface/layout.js";
+import InteractionEngine from "./interface/interaction.js";
+import InterfaceSettings from "./interface/settings.js";
+
+
 const NexusCore = {
 
     initialized: false,
+
+    activeInterfaceEngine: null,
+
+    activeInterface: null,
+
+    // Activate the selected interface
+    activateInterface(interfaceName) {
+
+        if (this.activeInterface === interfaceName) {
+            return;
+        }
+
+        // Shut down previous interface
+        if (this.activeInterfaceEngine) {
+            this.activeInterfaceEngine.destroy();
+        }
+
+        // Select new interface
+        if (interfaceName === "mobile") {
+
+            this.activeInterfaceEngine = MobileInterface;
+
+        } else {
+
+            this.activeInterfaceEngine = DesktopInterface;
+
+        }
+
+        this.activeInterfaceEngine.initialize();
+
+        this.activeInterface = interfaceName;
+
+        console.log(
+            "NEXUS Active Interface:",
+            interfaceName
+        );
+
+    },
 
     // Start NEXUS
     initialize() {
@@ -26,6 +73,30 @@ const NexusCore = {
         console.log("--------------------------------");
         console.log("NEXUS INITIALIZING...");
         console.log("--------------------------------");
+
+        // Load interface preferences
+        InterfaceSettings.initialize();
+
+        // Detect device and select interface
+        AdaptiveEngine.initialize();
+
+        // Activate selected interface
+        this.activateInterface(
+            AdaptiveEngine.getActiveInterface()
+        );
+
+        // Initialize responsive layout
+        LayoutEngine.initialize();
+
+        // Initialize interaction system
+        InteractionEngine.initialize();
+
+        // Listen for interface changes
+        AdaptiveEngine.onChange((data) => {
+
+            this.activateInterface(data.interface);
+
+        });
 
         // Apply saved theme
         ThemeEngine.initialize();
@@ -45,6 +116,7 @@ const NexusCore = {
         console.log(NEXUS_CONFIG.name + " ONLINE");
         console.log("Version:", NEXUS_CONFIG.version);
         console.log("Active module:", Router.getCurrentView());
+        console.log("Interface:", this.activeInterface);
         console.log("--------------------------------");
 
     },
@@ -64,13 +136,23 @@ const NexusCore = {
 
             theme: ThemeEngine.getCurrentTheme(),
 
-            storageAvailable: typeof localStorage !== "undefined"
+            interface: this.activeInterface,
+
+            device: DeviceEngine.getDevice(),
+
+            layout: LayoutEngine.getLayout(),
+
+            inputMode: InteractionEngine.inputMode,
+
+            storageAvailable:
+                typeof localStorage !== "undefined"
 
         };
 
     }
 
 };
+
 
 // Start after the document is ready
 if (document.readyState === "loading") {
