@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS APPLICATION CONTROLLER
-   Version: 0.3.0
+   Version: 0.3.1
 ========================================== */
 
 // Existing core systems
@@ -29,6 +29,10 @@ const NexusCore = {
     activeInterfaceEngine: null,
 
     activeInterface: null,
+
+    adaptiveUnsubscribe: null,
+
+    settingsUnsubscribe: null,
 
     // Activate the selected interface
     activateInterface(interfaceName) {
@@ -64,6 +68,78 @@ const NexusCore = {
 
     },
 
+    // Subscribe to adaptive interface changes
+    subscribeToAdaptive() {
+
+        if (this.adaptiveUnsubscribe) {
+
+            this.adaptiveUnsubscribe();
+
+            this.adaptiveUnsubscribe = null;
+
+        }
+
+        this.adaptiveUnsubscribe =
+            AdaptiveEngine.onChange((data) => {
+
+                this.activateInterface(data.interface);
+
+            });
+
+    },
+
+    // Subscribe to central settings changes
+    subscribeToSettings() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange(() => {
+
+                if (
+                    this.activeInterfaceEngine &&
+                    this.activeInterfaceEngine.initialized
+                ) {
+
+                    this.activeInterfaceEngine.loadSettings();
+
+                    console.log(
+                        "NEXUS Interface Settings Synchronized"
+                    );
+
+                }
+
+            });
+
+    },
+
+    // Remove application subscriptions
+    unsubscribeAll() {
+
+        if (this.adaptiveUnsubscribe) {
+
+            this.adaptiveUnsubscribe();
+
+            this.adaptiveUnsubscribe = null;
+
+        }
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+    },
+
     // Start NEXUS
     initialize() {
 
@@ -92,36 +168,13 @@ const NexusCore = {
         // Initialize interaction system
         InteractionEngine.initialize();
 
-       // Initialize gesture system
-GestureEngine.initialize();
+        // Initialize gesture system
+        GestureEngine.initialize();
 
-        // Listen for interface changes
-        AdaptiveEngine.onChange((data) => {
+        // Register system subscriptions
+        this.subscribeToAdaptive();
 
-            this.activateInterface(data.interface);
-
-        });
-
-       
-        // Synchronize central settings with active interface
-        InterfaceSettings.onChange(() => {
-
-            if (
-                this.activeInterfaceEngine &&
-                this.activeInterfaceEngine.initialized
-            ) {
-
-                this.activeInterfaceEngine.loadSettings();
-
-                console.log(
-                    "NEXUS Interface Settings Synchronized"
-                );
-
-            }
-
-        });
-
-       
+        this.subscribeToSettings();
 
         // Apply saved theme
         ThemeEngine.initialize();
