@@ -12,7 +12,6 @@ const GestureEngine = {
     initialize() {
 
         console.log("NEXUS GESTURES READY");
-        alert("NEXUS GESTURES LOADED");
 
         document.addEventListener(
             "touchstart",
