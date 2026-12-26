@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS INTERFACE SETTINGS ENGINE
-   Version: 0.5.0
+   Version: 0.6.0
 ========================================== */
 
 import StorageEngine from "../storage.js";
@@ -25,6 +25,10 @@ const InterfaceSettings = {
 
         compactLayout: true,
         expandedWorkspace: true,
+
+        multiPanel: true,
+        bottomNavigation: true,
+
         floatingWindows: true,
 
         animations: true
@@ -74,11 +78,19 @@ const InterfaceSettings = {
     // Load saved preferences safely
     load() {
 
-        const saved = StorageEngine.get(this.storageKey);
+        const saved = StorageEngine.get(
+            this.storageKey
+        );
 
-        this.settings = { ...this.defaults };
+        this.settings = {
+            ...this.defaults
+        };
 
-        if (saved && typeof saved === "object") {
+        if (
+            saved &&
+            typeof saved === "object" &&
+            !Array.isArray(saved)
+        ) {
 
             Object.keys(this.defaults).forEach(name => {
 
@@ -124,6 +136,13 @@ const InterfaceSettings = {
     // Get one setting
     get(name) {
 
+        if (!Object.prototype.hasOwnProperty.call(
+            this.defaults,
+            name
+        )) {
+            return undefined;
+        }
+
         return this.settings[name];
 
     },
@@ -133,6 +152,10 @@ const InterfaceSettings = {
 
         if (!this.isValid(name, value)) {
             return false;
+        }
+
+        if (this.settings[name] === value) {
+            return true;
         }
 
         this.settings[name] = value;
@@ -145,14 +168,67 @@ const InterfaceSettings = {
 
     },
 
+    // Update multiple settings
+    setMany(values) {
+
+        if (
+            !values ||
+            typeof values !== "object" ||
+            Array.isArray(values)
+        ) {
+            return false;
+        }
+
+        const entries = Object.entries(values);
+
+        if (
+            !entries.length ||
+            entries.some(([name, value]) =>
+                !this.isValid(name, value)
+            )
+        ) {
+            return false;
+        }
+
+        const changes = [];
+
+        entries.forEach(([name, value]) => {
+
+            if (this.settings[name] !== value) {
+
+                this.settings[name] = value;
+
+                changes.push([name, value]);
+
+            }
+
+        });
+
+        if (changes.length > 0) {
+
+            this.save();
+
+            changes.forEach(([name, value]) => {
+
+                this.notify(name, value);
+
+            });
+
+        }
+
+        return true;
+
+    },
+
     // Reset all preferences
     reset() {
 
-        this.settings = { ...this.defaults };
+        this.settings = {
+            ...this.defaults
+        };
 
         this.save();
 
-        // Notify subscribers about every reset setting
         Object.keys(this.defaults).forEach(name => {
 
             this.notify(
@@ -179,7 +255,6 @@ const InterfaceSettings = {
 
         this.listeners.add(callback);
 
-        // Return individual unsubscribe function
         return () => {
 
             this.listeners.delete(callback);
