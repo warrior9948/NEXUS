@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS INTERFACE SETTINGS ENGINE
-   Version: 0.4.5
+   Version: 0.4.9
 ========================================== */
 
 import StorageEngine from "../storage.js";
@@ -15,21 +15,16 @@ const InterfaceSettings = {
     defaults: {
 
         interfaceMode: "auto",
-
         preferredInterface: "mobile",
 
         touchControls: true,
-
         keyboardControls: true,
-
         mouseControls: true,
 
         gestures: true,
 
         compactLayout: true,
-
         expandedWorkspace: true,
-
         floatingWindows: true,
 
         animations: true
@@ -38,25 +33,21 @@ const InterfaceSettings = {
 
     settings: {},
 
-    // Load saved settings
+    listeners: [],
+
     load() {
 
-        const saved = StorageEngine.get(
-            this.storageKey
-        );
+        const saved = StorageEngine.get(this.storageKey);
 
         this.settings = {
             ...this.defaults,
-            ...(saved && typeof saved === "object"
-                ? saved
-                : {})
+            ...(saved && typeof saved === "object" ? saved : {})
         };
 
-        return this.settings;
+        return this.getAll();
 
     },
 
-    // Save settings
     save() {
 
         StorageEngine.set(
@@ -68,29 +59,21 @@ const InterfaceSettings = {
 
     },
 
-    // Get all settings
     getAll() {
 
         return { ...this.settings };
 
     },
 
-    // Get one setting
     get(name) {
 
         return this.settings[name];
 
     },
 
-    // Change a setting
     set(name, value) {
 
-        if (
-            !Object.prototype.hasOwnProperty.call(
-                this.defaults,
-                name
-            )
-        ) {
+        if (!Object.prototype.hasOwnProperty.call(this.defaults, name)) {
             return false;
         }
 
@@ -100,11 +83,15 @@ const InterfaceSettings = {
                 return false;
             }
 
-        }
-
-        if (name === "preferredInterface") {
+        } else if (name === "preferredInterface") {
 
             if (!["mobile", "desktop", "windows"].includes(value)) {
+                return false;
+            }
+
+        } else if (typeof this.defaults[name] === "boolean") {
+
+            if (typeof value !== "boolean") {
                 return false;
             }
 
@@ -114,24 +101,50 @@ const InterfaceSettings = {
 
         this.save();
 
+        this.notify(name, value);
+
         return true;
 
     },
 
-    // Restore defaults
     reset() {
 
-        this.settings = {
-            ...this.defaults
-        };
+        this.settings = { ...this.defaults };
 
         this.save();
+
+        this.notify("reset", this.getAll());
 
         return this.getAll();
 
     },
 
-    // Initialize settings engine
+    onChange(callback) {
+
+        if (typeof callback !== "function") {
+            return false;
+        }
+
+        this.listeners.push(callback);
+
+        return true;
+
+    },
+
+    notify(name, value) {
+
+        this.listeners.forEach(callback => {
+
+            callback({
+                name,
+                value,
+                settings: this.getAll()
+            });
+
+        });
+
+    },
+
     initialize() {
 
         if (this.initialized) {
@@ -151,14 +164,13 @@ const InterfaceSettings = {
 
     },
 
-    // Shut down engine
     destroy() {
 
         this.initialized = false;
 
-        console.log(
-            "NEXUS Interface Settings Offline"
-        );
+        this.listeners = [];
+
+        console.log("NEXUS Interface Settings Offline");
 
     }
 
