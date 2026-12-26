@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS INTERFACE SETTINGS ENGINE
-   Version: 0.4.9
+   Version: 0.5.0
 ========================================== */
 
 import StorageEngine from "../storage.js";
@@ -33,21 +33,76 @@ const InterfaceSettings = {
 
     settings: {},
 
-    listeners: [],
+    listeners: new Set(),
 
+    // Validate individual settings
+    isValid(name, value) {
+
+        if (!Object.prototype.hasOwnProperty.call(
+            this.defaults,
+            name
+        )) {
+            return false;
+        }
+
+        if (name === "interfaceMode") {
+
+            return [
+                "auto",
+                "mobile",
+                "desktop",
+                "windows"
+            ].includes(value);
+
+        }
+
+        if (name === "preferredInterface") {
+
+            return [
+                "mobile",
+                "desktop",
+                "windows"
+            ].includes(value);
+
+        }
+
+        return typeof value ===
+            typeof this.defaults[name];
+
+    },
+
+    // Load saved preferences safely
     load() {
 
         const saved = StorageEngine.get(this.storageKey);
 
-        this.settings = {
-            ...this.defaults,
-            ...(saved && typeof saved === "object" ? saved : {})
-        };
+        this.settings = { ...this.defaults };
+
+        if (saved && typeof saved === "object") {
+
+            Object.keys(this.defaults).forEach(name => {
+
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        saved,
+                        name
+                    ) &&
+                    this.isValid(name, saved[name])
+                ) {
+
+                    this.settings[name] = saved[name];
+
+                }
+
+            });
+
+        }
 
         return this.getAll();
 
     },
 
+    // Save preferences
     save() {
 
         StorageEngine.set(
@@ -59,42 +114,25 @@ const InterfaceSettings = {
 
     },
 
+    // Get all settings
     getAll() {
 
         return { ...this.settings };
 
     },
 
+    // Get one setting
     get(name) {
 
         return this.settings[name];
 
     },
 
+    // Update one setting
     set(name, value) {
 
-        if (!Object.prototype.hasOwnProperty.call(this.defaults, name)) {
+        if (!this.isValid(name, value)) {
             return false;
-        }
-
-        if (name === "interfaceMode") {
-
-            if (!["auto", "mobile", "desktop", "windows"].includes(value)) {
-                return false;
-            }
-
-        } else if (name === "preferredInterface") {
-
-            if (!["mobile", "desktop", "windows"].includes(value)) {
-                return false;
-            }
-
-        } else if (typeof this.defaults[name] === "boolean") {
-
-            if (typeof value !== "boolean") {
-                return false;
-            }
-
         }
 
         this.settings[name] = value;
@@ -107,44 +145,80 @@ const InterfaceSettings = {
 
     },
 
+    // Reset all preferences
     reset() {
 
         this.settings = { ...this.defaults };
 
         this.save();
 
-        this.notify("reset", this.getAll());
+        // Notify subscribers about every reset setting
+        Object.keys(this.defaults).forEach(name => {
+
+            this.notify(
+                name,
+                this.settings[name]
+            );
+
+        });
+
+        console.log(
+            "NEXUS Settings Reset"
+        );
 
         return this.getAll();
 
     },
 
+    // Subscribe to settings changes
     onChange(callback) {
 
         if (typeof callback !== "function") {
-            return false;
+            return null;
         }
 
-        this.listeners.push(callback);
+        this.listeners.add(callback);
 
-        return true;
+        // Return individual unsubscribe function
+        return () => {
+
+            this.listeners.delete(callback);
+
+        };
 
     },
 
+    // Notify subscribers
     notify(name, value) {
+
+        const change = {
+
+            name,
+            value,
+            settings: this.getAll()
+
+        };
 
         this.listeners.forEach(callback => {
 
-            callback({
-                name,
-                value,
-                settings: this.getAll()
-            });
+            try {
+
+                callback(change);
+
+            } catch (error) {
+
+                console.error(
+                    "NEXUS Settings Listener Error:",
+                    error
+                );
+
+            }
 
         });
 
     },
 
+    // Initialize settings engine
     initialize() {
 
         if (this.initialized) {
@@ -164,13 +238,16 @@ const InterfaceSettings = {
 
     },
 
+    // Shut down settings engine
     destroy() {
 
         this.initialized = false;
 
-        this.listeners = [];
+        this.listeners.clear();
 
-        console.log("NEXUS Interface Settings Offline");
+        console.log(
+            "NEXUS Interface Settings Offline"
+        );
 
     }
 
