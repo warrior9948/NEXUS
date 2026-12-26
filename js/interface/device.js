@@ -49,29 +49,39 @@ const DeviceEngine = {
     // Detect device category
     detectType() {
 
-        const userAgent = navigator.userAgent || "";
+    const userAgent = navigator.userAgent || "";
 
-        const isTablet =
-            /iPad|Tablet/i.test(userAgent) ||
-            (
-                /Android/i.test(userAgent) &&
-                !/Mobile/i.test(userAgent)
-            );
+    const isIPad =
+        /iPad/i.test(userAgent) ||
+        (
+            /Macintosh/i.test(userAgent) &&
+            navigator.maxTouchPoints > 1
+        );
 
-        const isMobile =
-            /Android|iPhone|iPod|Mobile/i.test(userAgent);
+    const isAndroid = /Android/i.test(userAgent);
 
-        if (isMobile) {
-            return "mobile";
-        }
+    const isAndroidTablet =
+        isAndroid && !/Mobile/i.test(userAgent);
 
-        if (isTablet) {
-            return "tablet";
-        }
+    const isPhone =
+        /iPhone|iPod/i.test(userAgent) ||
+        (isAndroid && /Mobile/i.test(userAgent));
 
-        return "desktop";
+    if (
+        isIPad ||
+        isAndroidTablet ||
+        /Tablet/i.test(userAgent)
+    ) {
+        return "tablet";
+    }
 
-    },
+    if (isPhone) {
+        return "mobile";
+    }
+
+    return "desktop";
+
+},
 
     // Detect screen information
     detectScreen() {
