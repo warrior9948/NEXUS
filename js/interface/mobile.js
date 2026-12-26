@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS MOBILE INTERFACE ENGINE
-   Version: 0.4.9
+   Version: 0.5.0
 ========================================== */
 
 import InterfaceSettings from "./settings.js";
@@ -24,10 +24,14 @@ const MobileInterface = {
 
         const saved = InterfaceSettings.getAll();
 
-        this.settings.touchControls = saved.touchControls;
-        this.settings.compactLayout = saved.compactLayout;
+        this.settings.touchControls =
+            saved.touchControls;
 
-        this.settings.swipeNavigation = saved.gestures;
+        this.settings.compactLayout =
+            saved.compactLayout;
+
+        this.settings.swipeNavigation =
+            saved.gestures;
 
         this.applySettings();
 
@@ -41,19 +45,28 @@ const MobileInterface = {
         root.dataset.mobileLayout = "enabled";
 
         root.dataset.touchControls =
-            this.settings.touchControls ? "enabled" : "disabled";
+            this.settings.touchControls
+                ? "enabled"
+                : "disabled";
 
         root.dataset.compactLayout =
-            this.settings.compactLayout ? "enabled" : "disabled";
+            this.settings.compactLayout
+                ? "enabled"
+                : "disabled";
 
         root.dataset.bottomNavigation =
-            this.settings.bottomNavigation ? "enabled" : "disabled";
+            this.settings.bottomNavigation
+                ? "enabled"
+                : "disabled";
 
         root.dataset.swipeNavigation =
-            this.settings.swipeNavigation ? "enabled" : "disabled";
+            this.settings.swipeNavigation
+                ? "enabled"
+                : "disabled";
 
     },
 
+    // Check touch support
     supportsTouch() {
 
         return (
@@ -74,13 +87,17 @@ const MobileInterface = {
 
         if (!this.supportsTouch()) {
 
-            console.warn("NEXUS: Touch input unavailable.");
+            console.warn(
+                "NEXUS: Touch input unavailable."
+            );
 
         }
 
         this.initialized = true;
 
-        console.log("NEXUS Mobile Interface Online");
+        console.log(
+            "NEXUS Mobile Interface Online"
+        );
 
         return true;
 
@@ -102,6 +119,29 @@ const MobileInterface = {
             return false;
         }
 
+        const centralNames = {
+
+            touchControls: "touchControls",
+
+            compactLayout: "compactLayout",
+
+            swipeNavigation: "gestures"
+
+        };
+
+        const centralName = centralNames[name];
+
+        // Save centrally managed preferences
+        if (centralName) {
+
+            return InterfaceSettings.set(
+                centralName,
+                value
+            );
+
+        }
+
+        // Bottom navigation remains local for now
         this.settings[name] = value;
 
         this.applySettings();
@@ -110,12 +150,14 @@ const MobileInterface = {
 
     },
 
+    // Get current settings
     getSettings() {
 
         return { ...this.settings };
 
     },
 
+    // Shut down mobile interface
     destroy() {
 
         const root = document.documentElement;
@@ -128,7 +170,9 @@ const MobileInterface = {
 
         this.initialized = false;
 
-        console.log("NEXUS Mobile Interface Offline");
+        console.log(
+            "NEXUS Mobile Interface Offline"
+        );
 
     }
 
