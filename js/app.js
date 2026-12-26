@@ -18,6 +18,7 @@ import MobileInterface from "./interface/mobile.js";
 import DesktopInterface from "./interface/desktop.js";
 import LayoutEngine from "./interface/layout.js";
 import InteractionEngine from "./interface/interaction.js";
+import GestureEngine from "./interface/gestures.js";
 import InterfaceSettings from "./interface/settings.js";
 
 
@@ -90,6 +91,9 @@ const NexusCore = {
 
         // Initialize interaction system
         InteractionEngine.initialize();
+
+       // Initialize gesture system
+GestureEngine.initialize();
 
         // Listen for interface changes
         AdaptiveEngine.onChange((data) => {
