@@ -1,1 +1,345 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b16">
+
+    <title>NEXUS | Intelligent Environment</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app-shell">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">N</div>
+                <div>
+                    <h2>NEXUS</h2>
+                    <span>CORE SYSTEM v0.2</span>
+                </div>
+            </div>
+
+            <div class="nav-label">MAIN SYSTEM</div>
+
+            <nav class="navigation">
+                <button class="nav-item active" data-view="dashboard">
+                    <span>◈</span> Dashboard
+                </button>
+
+                <button class="nav-item" data-view="terminal">
+                    <span>⌘</span> Terminal
+                </button>
+
+                <button class="nav-item" data-view="knowledge">
+                    <span>◇</span> Knowledge Vault
+                </button>
+
+                <button class="nav-item" data-view="laboratory">
+                    <span>⌬</span> Laboratories
+                </button>
+
+                <button class="nav-item" data-view="settings">
+                    <span>⚙</span> Settings
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="connection-indicator">
+                    <span class="status-dot"></span>
+                    SYSTEM ONLINE
+                </div>
+                <small>NEXUS DEVELOPMENT BUILD</small>
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <span class="top-label">INTELLIGENT ENVIRONMENT</span>
+                    <h3 id="page-title">Dashboard</h3>
+                </div>
+
+                <div class="top-actions">
+                    <span id="live-clock">00:00:00</span>
+                    <button id="theme-toggle" class="icon-button"
+                        aria-label="Toggle theme">◐</button>
+                </div>
+            </header>
+
+            <div class="content-area">
+
+                <!-- DASHBOARD VIEW -->
+                <section class="view active" id="dashboard">
+
+                    <div class="hero-panel">
+                        <div class="hero-content">
+                            <span class="eyebrow">NEXUS CENTRAL COMMAND</span>
+
+                            <h1>Welcome to<br>
+                                <span>NEXUS.</span>
+                            </h1>
+
+                            <p>
+                                One environment. Multiple possibilities.
+                                Your intelligent digital workspace is ready.
+                            </p>
+
+                            <button class="primary-button"
+                                data-open="laboratory">
+                                Explore Modules →
+                            </button>
+                        </div>
+
+                        <div class="core-visual">
+                            <div class="orbit orbit-one"></div>
+                            <div class="orbit orbit-two"></div>
+                            <div class="core-circle">
+                                <span>N</span>
+                            </div>
+                            <div class="core-caption">NEXUS CORE</div>
+                        </div>
+                    </div>
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>System Overview</h2>
+                            <p>Live environment information</p>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+
+                        <div class="stat-card">
+                            <span>CORE STATUS</span>
+                            <h2 class="online-text">ONLINE</h2>
+                            <small>Application running</small>
+                        </div>
+
+                        <div class="stat-card">
+                            <span>ACTIVE MODULES</span>
+                            <h2 id="module-count">05</h2>
+                            <small>Registered modules</small>
+                        </div>
+
+                        <div class="stat-card">
+                            <span>LOCAL TIME</span>
+                            <h2 id="dashboard-clock">00:00</h2>
+                            <small>Device clock</small>
+                        </div>
+
+                        <div class="stat-card">
+                            <span>BUILD VERSION</span>
+                            <h2>0.2.0</h2>
+                            <small>Development release</small>
+                        </div>
+
+                    </div>
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Core Modules</h2>
+                            <p>Explore the NEXUS environment</p>
+                        </div>
+                    </div>
+
+                    <div class="modules-grid">
+
+                        <article class="module-card">
+                            <div class="module-icon">⌘</div>
+                            <h3>Terminal</h3>
+                            <p>Access the NEXUS command interface.</p>
+                            <button data-open="terminal">Open Module →</button>
+                        </article>
+
+                        <article class="module-card">
+                            <div class="module-icon">◇</div>
+                            <h3>Knowledge Vault</h3>
+                            <p>Organize and preserve your knowledge.</p>
+                            <button data-open="knowledge">Open Module →</button>
+                        </article>
+
+                        <article class="module-card">
+                            <div class="module-icon">⌬</div>
+                            <h3>Laboratories</h3>
+                            <p>Explore the future scientific workspace.</p>
+                            <button data-open="laboratory">Open Module →</button>
+                        </article>
+
+                        <article class="module-card">
+                            <div class="module-icon">⚙</div>
+                            <h3>System Settings</h3>
+                            <p>Customize your NEXUS environment.</p>
+                            <button data-open="settings">Open Module →</button>
+                        </article>
+
+                    </div>
+
+                </section>
+
+                <!-- TERMINAL VIEW -->
+                <section class="view" id="terminal">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>NEXUS Terminal</h2>
+                            <p>Development command interface</p>
+                        </div>
+                    </div>
+
+                    <div class="terminal-window">
+
+                        <div class="terminal-header">
+                            <span>●</span>
+                            <span>●</span>
+                            <span>●</span>
+                            <label>NEXUS CORE TERMINAL</label>
+                        </div>
+
+                        <div id="terminal-output" class="terminal-output">
+                            <p>NEXUS Terminal initialized.</p>
+                            <p>Type <b>help</b> to see available commands.</p>
+                        </div>
+
+                        <form id="terminal-form" class="terminal-input">
+                            <span>nexus &gt;</span>
+                            <input id="terminal-command"
+                                type="text"
+                                placeholder="Enter command..."
+                                autocomplete="off">
+                            <button type="submit">RUN</button>
+                        </form>
+
+                    </div>
+
+                </section>
+
+                <!-- KNOWLEDGE VIEW -->
+                <section class="view" id="knowledge">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Knowledge Vault</h2>
+                            <p>Your local knowledge collection</p>
+                        </div>
+                    </div>
+
+                    <div class="knowledge-panel">
+                        <h3>Personal Knowledge Storage</h3>
+                        <p>Save notes and ideas inside NEXUS.</p>
+
+                        <textarea id="knowledge-input"
+                            placeholder="Write your ideas here..."></textarea>
+
+                        <button class="primary-button" id="save-note">
+                            Save Note
+                        </button>
+
+                        <h3 class="saved-heading">Saved Notes</h3>
+                        <div id="notes-list"></div>
+                    </div>
+
+                </section>
+
+                <!-- LABORATORY VIEW -->
+                <section class="view" id="laboratory">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Scientific Laboratories</h2>
+                            <p>Research environments — development preview</p>
+                        </div>
+                    </div>
+
+                    <div class="modules-grid">
+
+                        <article class="module-card">
+                            <div class="module-icon">⚛</div>
+                            <h3>Physics Lab</h3>
+                            <p>Mechanics, motion and scientific simulations.</p>
+                            <span class="module-status">PLANNED</span>
+                        </article>
+
+                        <article class="module-card">
+                            <div class="module-icon">⌬</div>
+                            <h3>Chemistry Lab</h3>
+                            <p>Molecules, atoms and reaction visualizations.</p>
+                            <span class="module-status">PLANNED</span>
+                        </article>
+
+                        <article class="module-card">
+                            <div class="module-icon">∑</div>
+                            <h3>Mathematics Lab</h3>
+                            <p>Geometry, graphs and mathematical tools.</p>
+                            <span class="module-status">PLANNED</span>
+                        </article>
+
+                        <article class="module-card">
+                            <div class="module-icon">⌁</div>
+                            <h3>Electronics Lab</h3>
+                            <p>Circuits and digital electronics.</p>
+                            <span class="module-status">PLANNED</span>
+                        </article>
+
+                    </div>
+
+                </section>
+
+                <!-- SETTINGS VIEW -->
+                <section class="view" id="settings">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>System Settings</h2>
+                            <p>Manage your environment</p>
+                        </div>
+                    </div>
+
+                    <div class="settings-panel">
+                        <h3>Appearance</h3>
+                        <p>Switch between dark and light themes.</p>
+                        <button id="settings-theme" class="primary-button">
+                            Toggle Appearance
+                        </button>
+
+                        <hr>
+
+                        <h3>Application Information</h3>
+                        <p>Project: NEXUS</p>
+                        <p>Version: 0.2.0</p>
+                        <p>Architecture: Vanilla JavaScript</p>
+                        <p>Platform: Web</p>
+
+                        <hr>
+
+                        <h3>System Status</h3>
+                        <p class="online-text">● Core Online</p>
+                        <p>Storage: Browser Local Storage</p>
+                    </div>
+
+                </section>
+
+            </div>
+
+            <footer>
+                NEXUS © 2026 · DEVELOPMENT BUILD · ALL SYSTEMS EVOLVING
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
+
