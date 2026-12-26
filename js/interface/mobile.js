@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS MOBILE INTERFACE ENGINE
-   Version: 0.5.0
+   Version: 0.6.0
 ========================================== */
 
 import InterfaceSettings from "./settings.js";
@@ -9,6 +9,8 @@ import InterfaceSettings from "./settings.js";
 const MobileInterface = {
 
     initialized: false,
+
+    settingsUnsubscribe: null,
 
     settings: {
 
@@ -30,10 +32,55 @@ const MobileInterface = {
         this.settings.compactLayout =
             saved.compactLayout;
 
+        this.settings.bottomNavigation =
+            saved.bottomNavigation;
+
         this.settings.swipeNavigation =
             saved.gestures;
 
         this.applySettings();
+
+    },
+
+    // Subscribe to central settings
+    subscribeToSettings() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange((change) => {
+
+                const settingMap = {
+
+                    touchControls: "touchControls",
+
+                    compactLayout: "compactLayout",
+
+                    bottomNavigation: "bottomNavigation",
+
+                    gestures: "swipeNavigation"
+
+                };
+
+                const localName =
+                    settingMap[change.name];
+
+                if (!localName) {
+                    return;
+                }
+
+                this.settings[localName] =
+                    change.value;
+
+                this.applySettings();
+
+            });
 
     },
 
@@ -85,6 +132,8 @@ const MobileInterface = {
 
         this.loadSettings();
 
+        this.subscribeToSettings();
+
         if (!this.supportsTouch()) {
 
             console.warn(
@@ -125,13 +174,14 @@ const MobileInterface = {
 
             compactLayout: "compactLayout",
 
+            bottomNavigation: "bottomNavigation",
+
             swipeNavigation: "gestures"
 
         };
 
         const centralName = centralNames[name];
 
-        // Save centrally managed preferences
         if (centralName) {
 
             return InterfaceSettings.set(
@@ -141,12 +191,7 @@ const MobileInterface = {
 
         }
 
-        // Bottom navigation remains local for now
-        this.settings[name] = value;
-
-        this.applySettings();
-
-        return true;
+        return false;
 
     },
 
@@ -159,6 +204,14 @@ const MobileInterface = {
 
     // Shut down mobile interface
     destroy() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
 
         const root = document.documentElement;
 
