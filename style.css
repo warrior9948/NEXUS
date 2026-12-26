@@ -910,3 +910,99 @@ html[data-input-mode="touch"] .nav-item {
 
 }
 
+
+/* ==========================================
+   NEXUS DESKTOP RESPONSIVE CORRECTIONS
+   Version: 0.4.7
+========================================== */
+
+/* Preserve desktop interface on narrow windows */
+
+@media (max-width: 850px) {
+
+    html.nexus-windows .sidebar,
+    html.nexus-desktop .sidebar {
+        width: 190px;
+        flex-shrink: 0;
+    }
+
+    html.nexus-windows .brand,
+    html.nexus-desktop .brand {
+        margin-bottom: 30px;
+    }
+
+    html.nexus-windows .hero-panel,
+    html.nexus-desktop .hero-panel {
+        padding: 25px;
+    }
+
+    html.nexus-windows .core-visual,
+    html.nexus-desktop .core-visual {
+        transform: scale(0.8);
+        display: grid;
+    }
+
+}
+
+/* Keep desktop navigation on narrow screens */
+
+@media (max-width: 600px) {
+
+    html.nexus-windows .app-shell,
+    html.nexus-desktop .app-shell {
+        flex-direction: row;
+    }
+
+    html.nexus-windows .sidebar,
+    html.nexus-desktop .sidebar {
+        width: 150px;
+        padding: 14px 9px;
+    }
+
+    html.nexus-windows .navigation,
+    html.nexus-desktop .navigation {
+        display: grid;
+        overflow: visible;
+    }
+
+    html.nexus-windows .nav-label,
+    html.nexus-desktop .nav-label,
+    html.nexus-windows .sidebar-bottom,
+    html.nexus-desktop .sidebar-bottom {
+        display: grid;
+    }
+
+    html.nexus-windows .brand,
+    html.nexus-desktop .brand {
+        margin-bottom: 20px;
+    }
+
+    html.nexus-windows .brand h2,
+    html.nexus-desktop .brand h2 {
+        font-size: 15px;
+        letter-spacing: 2px;
+    }
+
+    html.nexus-windows .content-area,
+    html.nexus-desktop .content-area {
+        padding: 15px 12px;
+    }
+
+    html.nexus-windows .hero-panel,
+    html.nexus-desktop .hero-panel {
+        padding: 18px 12px;
+    }
+
+    html.nexus-windows .core-visual,
+    html.nexus-desktop .core-visual {
+        display: none;
+    }
+
+    html.nexus-windows .modules-grid,
+    html.nexus-desktop .modules-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+
