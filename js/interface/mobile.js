@@ -1,18 +1,36 @@
 
 /* ==========================================
    NEXUS MOBILE INTERFACE ENGINE
-   Version: 0.4.1
+   Version: 0.4.9
 ========================================== */
+
+import InterfaceSettings from "./settings.js";
 
 const MobileInterface = {
 
     initialized: false,
 
     settings: {
+
         touchControls: true,
         compactLayout: true,
         bottomNavigation: true,
         swipeNavigation: true
+
+    },
+
+    // Load saved preferences
+    loadSettings() {
+
+        const saved = InterfaceSettings.getAll();
+
+        this.settings.touchControls = saved.touchControls;
+        this.settings.compactLayout = saved.compactLayout;
+
+        this.settings.swipeNavigation = saved.gestures;
+
+        this.applySettings();
+
     },
 
     // Apply mobile interface settings
@@ -23,23 +41,19 @@ const MobileInterface = {
         root.dataset.mobileLayout = "enabled";
 
         root.dataset.touchControls =
-            this.settings.touchControls
-                ? "enabled"
-                : "disabled";
+            this.settings.touchControls ? "enabled" : "disabled";
+
+        root.dataset.compactLayout =
+            this.settings.compactLayout ? "enabled" : "disabled";
 
         root.dataset.bottomNavigation =
-            this.settings.bottomNavigation
-                ? "enabled"
-                : "disabled";
+            this.settings.bottomNavigation ? "enabled" : "disabled";
 
         root.dataset.swipeNavigation =
-            this.settings.swipeNavigation
-                ? "enabled"
-                : "disabled";
+            this.settings.swipeNavigation ? "enabled" : "disabled";
 
     },
 
-    // Detect touch capability
     supportsTouch() {
 
         return (
@@ -56,27 +70,23 @@ const MobileInterface = {
             return true;
         }
 
-        this.applySettings();
+        this.loadSettings();
 
         if (!this.supportsTouch()) {
 
-            console.warn(
-                "NEXUS: Touch input unavailable."
-            );
+            console.warn("NEXUS: Touch input unavailable.");
 
         }
 
         this.initialized = true;
 
-        console.log(
-            "NEXUS Mobile Interface Online"
-        );
+        console.log("NEXUS Mobile Interface Online");
 
         return true;
 
     },
 
-    // Update a mobile setting
+    // Update mobile setting
     setSetting(name, value) {
 
         if (
@@ -88,7 +98,11 @@ const MobileInterface = {
             return false;
         }
 
-        this.settings[name] = Boolean(value);
+        if (typeof value !== "boolean") {
+            return false;
+        }
+
+        this.settings[name] = value;
 
         this.applySettings();
 
@@ -96,28 +110,25 @@ const MobileInterface = {
 
     },
 
-    // Read mobile settings
     getSettings() {
 
         return { ...this.settings };
 
     },
 
-    // Shut down mobile interface
     destroy() {
 
         const root = document.documentElement;
 
         delete root.dataset.mobileLayout;
         delete root.dataset.touchControls;
+        delete root.dataset.compactLayout;
         delete root.dataset.bottomNavigation;
         delete root.dataset.swipeNavigation;
 
         this.initialized = false;
 
-        console.log(
-            "NEXUS Mobile Interface Offline"
-        );
+        console.log("NEXUS Mobile Interface Offline");
 
     }
 
