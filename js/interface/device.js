@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS DEVICE DETECTION ENGINE
-   Version: 0.3.1
+   Version: 0.3.2
 ========================================== */
 
 const DeviceEngine = {
@@ -11,6 +11,8 @@ const DeviceEngine = {
     callbacks: [],
 
     initialized: false,
+
+    resizeHandler: null,
 
     // Detect operating system
     detectOS() {
@@ -49,39 +51,39 @@ const DeviceEngine = {
     // Detect device category
     detectType() {
 
-    const userAgent = navigator.userAgent || "";
+        const userAgent = navigator.userAgent || "";
 
-    const isIPad =
-        /iPad/i.test(userAgent) ||
-        (
-            /Macintosh/i.test(userAgent) &&
-            navigator.maxTouchPoints > 1
-        );
+        const isIPad =
+            /iPad/i.test(userAgent) ||
+            (
+                /Macintosh/i.test(userAgent) &&
+                navigator.maxTouchPoints > 1
+            );
 
-    const isAndroid = /Android/i.test(userAgent);
+        const isAndroid = /Android/i.test(userAgent);
 
-    const isAndroidTablet =
-        isAndroid && !/Mobile/i.test(userAgent);
+        const isAndroidTablet =
+            isAndroid && !/Mobile/i.test(userAgent);
 
-    const isPhone =
-        /iPhone|iPod/i.test(userAgent) ||
-        (isAndroid && /Mobile/i.test(userAgent));
+        const isPhone =
+            /iPhone|iPod/i.test(userAgent) ||
+            (isAndroid && /Mobile/i.test(userAgent));
 
-    if (
-        isIPad ||
-        isAndroidTablet ||
-        /Tablet/i.test(userAgent)
-    ) {
-        return "tablet";
-    }
+        if (
+            isIPad ||
+            isAndroidTablet ||
+            /Tablet/i.test(userAgent)
+        ) {
+            return "tablet";
+        }
 
-    if (isPhone) {
-        return "mobile";
-    }
+        if (isPhone) {
+            return "mobile";
+        }
 
-    return "desktop";
+        return "desktop";
 
-},
+    },
 
     // Detect screen information
     detectScreen() {
@@ -137,22 +139,27 @@ const DeviceEngine = {
 
         this.detect();
 
-        window.addEventListener("resize", () => {
+        this.resizeHandler = () => {
 
-            const previousInterface =
-                this.device.interface;
+            const previous = this.device;
 
-            this.detect();
+            const updated = this.detect();
 
-            if (
-                previousInterface !== this.device.interface
-            ) {
+            const deviceChanged =
+                previous.os !== updated.os ||
+                previous.type !== updated.type ||
+                previous.interface !== updated.interface;
 
+            if (deviceChanged) {
                 this.notify();
-
             }
 
-        });
+        };
+
+        window.addEventListener(
+            "resize",
+            this.resizeHandler
+        );
 
         this.initialized = true;
 
@@ -182,11 +189,20 @@ const DeviceEngine = {
     // Register device change callback
     onChange(callback) {
 
-        if (typeof callback === "function") {
-
-            this.callbacks.push(callback);
-
+        if (typeof callback !== "function") {
+            return null;
         }
+
+        this.callbacks.push(callback);
+
+        return () => {
+
+            this.callbacks =
+                this.callbacks.filter(
+                    item => item !== callback
+                );
+
+        };
 
     },
 
@@ -209,6 +225,32 @@ const DeviceEngine = {
             }
 
         });
+
+    },
+
+    // Shut down engine
+    destroy() {
+
+        if (this.resizeHandler) {
+
+            window.removeEventListener(
+                "resize",
+                this.resizeHandler
+            );
+
+            this.resizeHandler = null;
+
+        }
+
+        this.callbacks = [];
+
+        this.device = null;
+
+        this.initialized = false;
+
+        console.log(
+            "NEXUS Device Engine Offline"
+        );
 
     }
 
