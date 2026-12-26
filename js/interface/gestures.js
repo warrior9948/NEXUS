@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS GESTURE ENGINE
-   Version: 0.5.0
+   Version: 0.5.1
 ========================================== */
 
 import Router from "../router.js";
@@ -26,17 +26,21 @@ const GestureEngine = {
 
     isTracking: false,
     longPressTimer: null,
+    longPressTriggered: false,
 
     handlers: {},
 
-    // Check central gesture preference
+    settingsUnsubscribe: null,
+
+    // Load central gesture preference
     loadSettings() {
 
-        this.enabled = InterfaceSettings.get("gestures");
+        this.enabled =
+            InterfaceSettings.get("gestures") === true;
 
     },
 
-    // Start gesture tracking
+    // Initialize gesture system
     initialize() {
 
         if (this.initialized) {
@@ -72,15 +76,15 @@ const GestureEngine = {
             { passive: true }
         );
 
-        InterfaceSettings.onChange((change) => {
+        // Subscribe to central settings
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange((change) => {
 
-            if (change.name === "gestures") {
+                if (change.name === "gestures") {
+                    this.setEnabled(change.value);
+                }
 
-                this.setEnabled(change.value);
-
-            }
-
-        });
+            });
 
         this.initialized = true;
 
@@ -111,12 +115,15 @@ const GestureEngine = {
         this.startY = touch.clientY;
 
         this.isTracking = true;
+        this.longPressTriggered = false;
 
         clearTimeout(this.longPressTimer);
 
         this.longPressTimer = setTimeout(() => {
 
             if (this.isTracking) {
+
+                this.longPressTriggered = true;
 
                 this.emit("longpress", {
                     x: this.startX,
@@ -137,6 +144,7 @@ const GestureEngine = {
         this.isTracking = false;
 
         clearTimeout(this.longPressTimer);
+        this.longPressTimer = null;
 
         if (!event.changedTouches.length) return;
 
@@ -147,12 +155,25 @@ const GestureEngine = {
 
         const distance = Math.hypot(deltaX, deltaY);
 
-        // Ignore long press movement
+        // Long press must not count as a tap
+        if (this.longPressTriggered) {
+
+            this.longPressTriggered = false;
+            this.lastTapTime = 0;
+
+            return;
+
+        }
+
+        // Detect taps
         if (distance < 15) {
 
             const now = Date.now();
 
-            if (now - this.lastTapTime <= this.doubleTapDelay) {
+            if (
+                this.lastTapTime !== 0 &&
+                now - this.lastTapTime <= this.doubleTapDelay
+            ) {
 
                 this.emit("doubletap", {
                     x: touch.clientX,
@@ -171,16 +192,19 @@ const GestureEngine = {
 
         }
 
-        // Ignore gestures with excessive vertical deviation
+        // Detect horizontal swipe
         if (
             Math.abs(deltaX) < this.minSwipeDistance ||
             Math.abs(deltaX) <= Math.abs(deltaY) ||
             Math.abs(deltaY) > this.maxSwipeDeviation
         ) {
 
+            this.lastTapTime = 0;
             return;
 
         }
+
+        this.lastTapTime = 0;
 
         this.handleSwipe(deltaX, deltaY);
 
@@ -197,6 +221,8 @@ const GestureEngine = {
 
         if (currentIndex === -1) return;
 
+        let navigated = false;
+
         if (
             deltaX < 0 &&
             currentIndex < modules.length - 1
@@ -205,6 +231,8 @@ const GestureEngine = {
             Router.navigate(
                 modules[currentIndex + 1].id
             );
+
+            navigated = true;
 
         } else if (
             deltaX > 0 &&
@@ -215,29 +243,44 @@ const GestureEngine = {
                 modules[currentIndex - 1].id
             );
 
+            navigated = true;
+
         }
 
-        this.emit("swipe", {
-            direction: deltaX < 0 ? "left" : "right",
-            deltaX,
-            deltaY
-        });
+        if (navigated) {
+
+            this.emit("swipe", {
+                direction: deltaX < 0 ? "left" : "right",
+                deltaX,
+                deltaY
+            });
+
+        }
 
     },
 
-    // Cancel tracking
+    // Cancel gesture tracking
     handleCancel() {
 
         this.isTracking = false;
+        this.longPressTriggered = false;
 
         clearTimeout(this.longPressTimer);
+
+        this.longPressTimer = null;
+
+        this.lastTapTime = 0;
 
     },
 
     // Enable or disable gestures
     setEnabled(value) {
 
-        this.enabled = Boolean(value);
+        if (typeof value !== "boolean") {
+            return false;
+        }
+
+        this.enabled = value;
 
         if (!this.enabled) {
             this.handleCancel();
@@ -247,6 +290,8 @@ const GestureEngine = {
             "NEXUS Gestures:",
             this.enabled ? "Enabled" : "Disabled"
         );
+
+        return true;
 
     },
 
@@ -269,6 +314,7 @@ const GestureEngine = {
 
         this.handleCancel();
 
+        // Remove touch listeners
         if (this.handlers.start) {
 
             document.removeEventListener(
@@ -293,6 +339,15 @@ const GestureEngine = {
                 "touchcancel",
                 this.handlers.cancel
             );
+
+        }
+
+        // Unsubscribe from central settings
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
 
         }
 
