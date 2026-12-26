@@ -1,8 +1,10 @@
 
 /* ==========================================
    NEXUS ADAPTIVE INTERACTION ENGINE
-   Version: 0.4.4
+   Version: 0.5.0
 ========================================== */
+
+import InterfaceSettings from "./settings.js";
 
 const InteractionEngine = {
 
@@ -11,20 +13,44 @@ const InteractionEngine = {
     inputMode: "unknown",
 
     settings: {
+
         touch: true,
         mouse: true,
         keyboard: true,
         gestures: true,
         shortcuts: true,
         contextMenu: true
+
     },
 
     callbacks: [],
+
+    // Load central preferences
+    loadSettings() {
+
+        const saved = InterfaceSettings.getAll();
+
+        this.settings.touch =
+            saved.touchControls;
+
+        this.settings.mouse =
+            saved.mouseControls;
+
+        this.settings.keyboard =
+            saved.keyboardControls;
+
+        this.settings.gestures =
+            saved.gestures;
+
+        this.applySettings();
+
+    },
 
     // Detect available input methods
     detectInputs() {
 
         return {
+
             touch: navigator.maxTouchPoints > 0,
 
             mouse: window.matchMedia(
@@ -32,6 +58,7 @@ const InteractionEngine = {
             ).matches,
 
             keyboard: true
+
         };
 
     },
@@ -58,14 +85,23 @@ const InteractionEngine = {
 
         const root = document.documentElement;
 
-        Object.keys(this.settings).forEach(key => {
+        root.dataset.touchControls =
+            this.settings.touch ? "enabled" : "disabled";
 
-            root.dataset[key] =
-                this.settings[key]
-                    ? "enabled"
-                    : "disabled";
+        root.dataset.mouseControls =
+            this.settings.mouse ? "enabled" : "disabled";
 
-        });
+        root.dataset.keyboardControls =
+            this.settings.keyboard ? "enabled" : "disabled";
+
+        root.dataset.gestures =
+            this.settings.gestures ? "enabled" : "disabled";
+
+        root.dataset.shortcuts =
+            this.settings.shortcuts ? "enabled" : "disabled";
+
+        root.dataset.contextMenu =
+            this.settings.contextMenu ? "enabled" : "disabled";
 
         root.dataset.inputMode = this.inputMode;
 
@@ -128,7 +164,31 @@ const InteractionEngine = {
             return false;
         }
 
-        this.settings[name] = Boolean(value);
+        if (typeof value !== "boolean") {
+            return false;
+        }
+
+        const centralNames = {
+
+            touch: "touchControls",
+            mouse: "mouseControls",
+            keyboard: "keyboardControls",
+            gestures: "gestures"
+
+        };
+
+        const centralName = centralNames[name];
+
+        if (centralName) {
+
+            return InterfaceSettings.set(
+                centralName,
+                value
+            );
+
+        }
+
+        this.settings[name] = value;
 
         this.applySettings();
 
@@ -152,7 +212,30 @@ const InteractionEngine = {
 
         this.inputMode = this.detectMode();
 
-        this.applySettings();
+        this.loadSettings();
+
+        InterfaceSettings.onChange((change) => {
+
+            const centralNames = {
+
+                touchControls: "touch",
+                mouseControls: "mouse",
+                keyboardControls: "keyboard",
+                gestures: "gestures"
+
+            };
+
+            const localName = centralNames[change.name];
+
+            if (localName) {
+
+                this.settings[localName] = change.value;
+
+                this.applySettings();
+
+            }
+
+        });
 
         this.initialized = true;
 
@@ -177,10 +260,12 @@ const InteractionEngine = {
 
         const root = document.documentElement;
 
-        Object.keys(this.settings).forEach(key => {
-            delete root.dataset[key];
-        });
-
+        delete root.dataset.touchControls;
+        delete root.dataset.mouseControls;
+        delete root.dataset.keyboardControls;
+        delete root.dataset.gestures;
+        delete root.dataset.shortcuts;
+        delete root.dataset.contextMenu;
         delete root.dataset.inputMode;
 
         this.initialized = false;
