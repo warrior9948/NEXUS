@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS DESKTOP INTERFACE ENGINE
-   Version: 0.5.0
+   Version: 0.6.0
 ========================================== */
 
 import InterfaceSettings from "./settings.js";
@@ -9,6 +9,8 @@ import InterfaceSettings from "./settings.js";
 const DesktopInterface = {
 
     initialized: false,
+
+    settingsUnsubscribe: null,
 
     settings: {
 
@@ -31,6 +33,9 @@ const DesktopInterface = {
         this.settings.mouseControls =
             saved.mouseControls;
 
+        this.settings.multiPanel =
+            saved.multiPanel;
+
         this.settings.floatingWindows =
             saved.floatingWindows;
 
@@ -38,6 +43,50 @@ const DesktopInterface = {
             saved.expandedWorkspace;
 
         this.applySettings();
+
+    },
+
+    // Subscribe to central settings
+    subscribeToSettings() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange((change) => {
+
+                const settingMap = {
+
+                    keyboardControls: "keyboardControls",
+
+                    mouseControls: "mouseControls",
+
+                    multiPanel: "multiPanel",
+
+                    floatingWindows: "floatingWindows",
+
+                    expandedWorkspace: "expandedWorkspace"
+
+                };
+
+                const localName =
+                    settingMap[change.name];
+
+                if (!localName) {
+                    return;
+                }
+
+                this.settings[localName] =
+                    change.value;
+
+                this.applySettings();
+
+            });
 
     },
 
@@ -103,6 +152,8 @@ const DesktopInterface = {
 
         this.loadSettings();
 
+        this.subscribeToSettings();
+
         const input = this.detectInput();
 
         console.log(
@@ -142,6 +193,8 @@ const DesktopInterface = {
 
             mouseControls: "mouseControls",
 
+            multiPanel: "multiPanel",
+
             floatingWindows: "floatingWindows",
 
             expandedWorkspace: "expandedWorkspace"
@@ -150,22 +203,14 @@ const DesktopInterface = {
 
         const centralName = centralNames[name];
 
-        // Save centrally managed preferences
-        if (centralName) {
-
-            return InterfaceSettings.set(
-                centralName,
-                value
-            );
-
+        if (!centralName) {
+            return false;
         }
 
-        // Multi-panel remains local for now
-        this.settings[name] = value;
-
-        this.applySettings();
-
-        return true;
+        return InterfaceSettings.set(
+            centralName,
+            value
+        );
 
     },
 
@@ -178,6 +223,14 @@ const DesktopInterface = {
 
     // Shut down desktop interface
     destroy() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
 
         const root = document.documentElement;
 
