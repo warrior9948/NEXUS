@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS RESPONSIVE LAYOUT ENGINE
-   Version: 0.4.9
+   Version: 0.5.0
 ========================================== */
 
 import InterfaceSettings from "./settings.js";
@@ -13,6 +13,8 @@ const LayoutEngine = {
     currentLayout: null,
 
     resizeHandler: null,
+
+    settingsUnsubscribe: null,
 
     breakpoints: {
         mobile: 600,
@@ -40,17 +42,51 @@ const LayoutEngine = {
 
     },
 
+    // Subscribe to central settings
+    subscribeToSettings() {
+
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
+
+        }
+
+        this.settingsUnsubscribe =
+            InterfaceSettings.onChange((change) => {
+
+                const validNames = [
+                    "compactLayout",
+                    "expandedWorkspace"
+                ];
+
+                if (!validNames.includes(change.name)) {
+                    return;
+                }
+
+                this.settings[change.name] = change.value;
+
+                this.applyLayout();
+
+            });
+
+    },
+
     // Detect screen dimensions
     getScreen() {
 
         return {
+
             width: window.innerWidth,
+
             height: window.innerHeight,
 
             orientation:
                 window.innerWidth >= window.innerHeight
                     ? "landscape"
                     : "portrait"
+
         };
 
     },
@@ -78,6 +114,7 @@ const LayoutEngine = {
         const root = document.documentElement;
 
         const layout = this.detectLayout();
+
         const screen = this.getScreen();
 
         root.classList.remove(
@@ -94,6 +131,7 @@ const LayoutEngine = {
         );
 
         root.dataset.layout = layout;
+
         root.dataset.orientation = screen.orientation;
 
         root.dataset.compactLayout =
@@ -124,7 +162,7 @@ const LayoutEngine = {
 
         this.loadSettings();
 
-        // Store the handler so it can be removed later
+        // Handle screen resizing
         this.resizeHandler = () => {
             this.applyLayout();
         };
@@ -133,6 +171,9 @@ const LayoutEngine = {
             "resize",
             this.resizeHandler
         );
+
+        // Listen for central preference changes
+        this.subscribeToSettings();
 
         this.initialized = true;
 
@@ -163,26 +204,54 @@ const LayoutEngine = {
     // Update breakpoints
     setBreakpoints(settings) {
 
+        if (
+            !settings ||
+            typeof settings !== "object"
+        ) {
+            return false;
+        }
+
+        const updated = {
+            ...this.breakpoints
+        };
+
         Object.keys(settings).forEach(key => {
 
             if (
                 Object.prototype.hasOwnProperty.call(
-                    this.breakpoints,
+                    updated,
                     key
                 ) &&
                 Number.isFinite(settings[key]) &&
                 settings[key] > 0
             ) {
 
-                this.breakpoints[key] = settings[key];
+                updated[key] = settings[key];
 
             }
 
         });
 
+        if (
+            updated.mobile >= updated.tablet ||
+            updated.tablet >= updated.desktop
+        ) {
+
+            console.warn(
+                "NEXUS: Invalid breakpoint order."
+            );
+
+            return false;
+
+        }
+
+        this.breakpoints = updated;
+
         if (this.initialized) {
             this.applyLayout();
         }
+
+        return true;
 
     },
 
@@ -202,11 +271,10 @@ const LayoutEngine = {
             return false;
         }
 
-        this.settings[name] = value;
-
-        this.applyLayout();
-
-        return true;
+        return InterfaceSettings.set(
+            name,
+            value
+        );
 
     },
 
@@ -217,15 +285,27 @@ const LayoutEngine = {
 
     },
 
-    // Shutdown engine
+    // Shut down engine
     destroy() {
 
+        // Remove resize listener
         if (this.resizeHandler) {
 
             window.removeEventListener(
                 "resize",
                 this.resizeHandler
             );
+
+            this.resizeHandler = null;
+
+        }
+
+        // Remove settings subscription
+        if (this.settingsUnsubscribe) {
+
+            this.settingsUnsubscribe();
+
+            this.settingsUnsubscribe = null;
 
         }
 
@@ -244,8 +324,8 @@ const LayoutEngine = {
         delete root.dataset.compactLayout;
         delete root.dataset.expandedWorkspace;
 
-        this.resizeHandler = null;
         this.currentLayout = null;
+
         this.initialized = false;
 
         console.log(
