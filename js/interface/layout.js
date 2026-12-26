@@ -1,8 +1,10 @@
 
 /* ==========================================
    NEXUS RESPONSIVE LAYOUT ENGINE
-   Version: 0.4.3
+   Version: 0.4.9
 ========================================== */
+
+import InterfaceSettings from "./settings.js";
 
 const LayoutEngine = {
 
@@ -10,10 +12,32 @@ const LayoutEngine = {
 
     currentLayout: null,
 
+    resizeHandler: null,
+
     breakpoints: {
         mobile: 600,
         tablet: 1024,
         desktop: 1440
+    },
+
+    settings: {
+        compactLayout: true,
+        expandedWorkspace: true
+    },
+
+    // Load saved preferences
+    loadSettings() {
+
+        const saved = InterfaceSettings.getAll();
+
+        this.settings.compactLayout =
+            saved.compactLayout;
+
+        this.settings.expandedWorkspace =
+            saved.expandedWorkspace;
+
+        this.applyLayout();
+
     },
 
     // Detect screen dimensions
@@ -72,6 +96,16 @@ const LayoutEngine = {
         root.dataset.layout = layout;
         root.dataset.orientation = screen.orientation;
 
+        root.dataset.compactLayout =
+            this.settings.compactLayout
+                ? "enabled"
+                : "disabled";
+
+        root.dataset.expandedWorkspace =
+            this.settings.expandedWorkspace
+                ? "enabled"
+                : "disabled";
+
         this.currentLayout = layout;
 
         return {
@@ -88,13 +122,16 @@ const LayoutEngine = {
             return this.currentLayout;
         }
 
-        this.applyLayout();
+        this.loadSettings();
+
+        // Store the handler so it can be removed later
+        this.resizeHandler = () => {
+            this.applyLayout();
+        };
 
         window.addEventListener(
             "resize",
-            () => {
-                this.applyLayout();
-            }
+            this.resizeHandler
         );
 
         this.initialized = true;
@@ -110,12 +147,17 @@ const LayoutEngine = {
 
     // Get current layout
     getLayout() {
-        return this.currentLayout || this.detectLayout();
+
+        return this.currentLayout ||
+            this.detectLayout();
+
     },
 
     // Get screen information
     getScreenInfo() {
+
         return this.getScreen();
+
     },
 
     // Update breakpoints
@@ -144,13 +186,48 @@ const LayoutEngine = {
 
     },
 
+    // Update layout preferences
+    setSetting(name, value) {
+
+        if (
+            !Object.prototype.hasOwnProperty.call(
+                this.settings,
+                name
+            )
+        ) {
+            return false;
+        }
+
+        if (typeof value !== "boolean") {
+            return false;
+        }
+
+        this.settings[name] = value;
+
+        this.applyLayout();
+
+        return true;
+
+    },
+
+    // Get current settings
+    getSettings() {
+
+        return { ...this.settings };
+
+    },
+
     // Shutdown engine
     destroy() {
 
-        window.removeEventListener(
-            "resize",
-            this.resizeHandler
-        );
+        if (this.resizeHandler) {
+
+            window.removeEventListener(
+                "resize",
+                this.resizeHandler
+            );
+
+        }
 
         const root = document.documentElement;
 
@@ -164,7 +241,10 @@ const LayoutEngine = {
 
         delete root.dataset.layout;
         delete root.dataset.orientation;
+        delete root.dataset.compactLayout;
+        delete root.dataset.expandedWorkspace;
 
+        this.resizeHandler = null;
         this.currentLayout = null;
         this.initialized = false;
 
