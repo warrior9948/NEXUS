@@ -1,7 +1,7 @@
 
 /* ==========================================
    NEXUS DESKTOP INTERFACE ENGINE
-   Version: 0.4.9
+   Version: 0.5.0
 ========================================== */
 
 import InterfaceSettings from "./settings.js";
@@ -136,6 +136,31 @@ const DesktopInterface = {
             return false;
         }
 
+        const centralNames = {
+
+            keyboardControls: "keyboardControls",
+
+            mouseControls: "mouseControls",
+
+            floatingWindows: "floatingWindows",
+
+            expandedWorkspace: "expandedWorkspace"
+
+        };
+
+        const centralName = centralNames[name];
+
+        // Save centrally managed preferences
+        if (centralName) {
+
+            return InterfaceSettings.set(
+                centralName,
+                value
+            );
+
+        }
+
+        // Multi-panel remains local for now
         this.settings[name] = value;
 
         this.applySettings();
@@ -144,7 +169,7 @@ const DesktopInterface = {
 
     },
 
-    // Get desktop settings
+    // Get current settings
     getSettings() {
 
         return { ...this.settings };
