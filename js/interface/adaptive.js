@@ -1,10 +1,11 @@
 
 /* ==========================================
    NEXUS ADAPTIVE INTERFACE ENGINE
-   Version: 0.4.0
+   Version: 0.4.9
 ========================================== */
 
 import DeviceEngine from "./device.js";
+import InterfaceSettings from "./settings.js";
 
 const AdaptiveEngine = {
 
@@ -14,8 +15,16 @@ const AdaptiveEngine = {
 
     initialized: false,
 
-    // Select the correct interface
+    currentDevice: null,
+
+    // Select interface using saved preferences
     selectInterface(device) {
+
+        const mode = InterfaceSettings.get("interfaceMode");
+
+        if (mode && mode !== "auto") {
+            return mode;
+        }
 
         if (
             device.type === "mobile" ||
@@ -35,6 +44,8 @@ const AdaptiveEngine = {
     // Apply selected interface
     applyInterface(device) {
 
+        this.currentDevice = device;
+
         const selected = this.selectInterface(device);
 
         const root = document.documentElement;
@@ -45,16 +56,13 @@ const AdaptiveEngine = {
             "nexus-windows"
         );
 
-        root.classList.add(
-            `nexus-${selected}`
-        );
+        root.classList.add(`nexus-${selected}`);
 
         root.dataset.interface = selected;
         root.dataset.os = device.os;
         root.dataset.device = device.type;
 
-        const changed =
-            this.activeInterface !== selected;
+        const changed = this.activeInterface !== selected;
 
         this.activeInterface = selected;
 
@@ -62,12 +70,33 @@ const AdaptiveEngine = {
             this.notify(device);
         }
 
-        console.log(
-            "NEXUS Interface:",
-            selected
-        );
+        console.log("NEXUS Interface:", selected);
 
         return selected;
+
+    },
+
+    // Change interface manually
+    setInterface(mode) {
+
+        const validModes = [
+            "auto",
+            "mobile",
+            "desktop",
+            "windows"
+        ];
+
+        if (!validModes.includes(mode)) {
+            return false;
+        }
+
+        InterfaceSettings.set("interfaceMode", mode);
+
+        if (this.currentDevice) {
+            this.applyInterface(this.currentDevice);
+        }
+
+        return true;
 
     },
 
@@ -86,22 +115,29 @@ const AdaptiveEngine = {
             this.applyInterface(updatedDevice);
         });
 
+        InterfaceSettings.onChange((change) => {
+
+            if (
+                change.name === "interfaceMode" &&
+                this.currentDevice
+            ) {
+                this.applyInterface(this.currentDevice);
+            }
+
+        });
+
         this.initialized = true;
 
-        console.log(
-            "NEXUS Adaptive Engine Online"
-        );
+        console.log("NEXUS Adaptive Engine Online");
 
         return this.activeInterface;
 
     },
 
-    // Get active interface
     getActiveInterface() {
         return this.activeInterface;
     },
 
-    // Register interface change callback
     onChange(callback) {
 
         if (typeof callback === "function") {
@@ -110,15 +146,15 @@ const AdaptiveEngine = {
 
     },
 
-    // Notify registered systems
     notify(device) {
 
         this.callbacks.forEach(callback => {
 
             try {
+
                 callback({
                     interface: this.activeInterface,
-                    device: device
+                    device
                 });
 
             } catch (error) {
