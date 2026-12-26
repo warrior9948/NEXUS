@@ -770,3 +770,143 @@ body.light-theme .terminal-header {
 
 }
 
+/* ==========================================
+   NEXUS ADAPTIVE INTERFACE SYSTEM
+   Version: 0.4.6
+========================================== */
+
+/* MOBILE INTERFACE */
+
+html.nexus-mobile .app-shell {
+    flex-direction: column;
+}
+
+html.nexus-mobile .sidebar {
+    width: 100%;
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+html.nexus-mobile .brand {
+    margin-bottom: 15px;
+}
+
+html.nexus-mobile .nav-label,
+html.nexus-mobile .sidebar-bottom {
+    display: none;
+}
+
+html.nexus-mobile .navigation {
+    display: flex;
+    overflow-x: auto;
+    gap: 7px;
+    padding-bottom: 4px;
+}
+
+html.nexus-mobile .nav-item {
+    white-space: nowrap;
+    padding: 11px;
+}
+
+html.nexus-mobile .main-content {
+    width: 100%;
+}
+
+html.nexus-mobile .content-area {
+    width: 100%;
+    padding: 18px 14px;
+}
+
+html.nexus-mobile .hero-panel {
+    min-height: auto;
+    padding: 24px 18px;
+}
+
+html.nexus-mobile .core-visual {
+    display: none;
+}
+
+html.nexus-mobile .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html.nexus-mobile .modules-grid {
+    grid-template-columns: 1fr;
+}
+
+html.nexus-mobile button {
+    min-height: 40px;
+}
+
+/* TABLET LAYOUT */
+
+html.layout-tablet.nexus-mobile .content-area {
+    padding: 24px;
+}
+
+html.layout-tablet.nexus-mobile .modules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* WINDOWS / DESKTOP INTERFACE */
+
+html.nexus-windows .app-shell {
+    flex-direction: row;
+}
+
+html.nexus-windows .sidebar {
+    width: 245px;
+    flex-shrink: 0;
+}
+
+html.nexus-windows .navigation {
+    display: grid;
+}
+
+html.nexus-windows .nav-label,
+html.nexus-windows .sidebar-bottom {
+    display: flex;
+}
+
+html.nexus-windows .content-area {
+    width: 100%;
+    max-width: 1500px;
+    padding: 30px 35px;
+}
+
+html.nexus-windows .core-visual {
+    display: grid;
+}
+
+/* GENERAL DESKTOP INTERFACE */
+
+html.nexus-desktop .app-shell {
+    flex-direction: row;
+}
+
+html.nexus-desktop .sidebar {
+    flex-shrink: 0;
+}
+
+/* TOUCH-FRIENDLY INTERACTIONS */
+
+html[data-input-mode="touch"] button,
+html[data-input-mode="touch"] .nav-item {
+    min-height: 44px;
+}
+
+/* REDUCED MOTION SUPPORT */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+}
+
