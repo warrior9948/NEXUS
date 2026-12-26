@@ -1,21 +1,18 @@
 
 /* ==========================================
    NEXUS GESTURE ENGINE
-   Version: 0.4.7
+   Version: 0.4.8
 ========================================== */
 
 import Router from "../router.js";
+import { NEXUS_CONFIG } from "../config.js";
 
 const GestureEngine = {
 
     startX: 0,
     startY: 0,
 
-    endX: 0,
-    endY: 0,
-
     minSwipeDistance: 70,
-
     isTracking: false,
 
     initialize() {
@@ -43,6 +40,16 @@ const GestureEngine = {
             return;
         }
 
+        const target = event.target;
+
+        // Ignore interactive elements
+        if (target.closest(
+            "input, textarea, select, button, a, [contenteditable='true']"
+        )) {
+            this.isTracking = false;
+            return;
+        }
+
         const touch = event.touches[0];
 
         this.startX = touch.clientX;
@@ -60,79 +67,60 @@ const GestureEngine = {
 
         const touch = event.changedTouches[0];
 
-        this.endX = touch.clientX;
-        this.endY = touch.clientY;
-
-        const deltaX = this.endX - this.startX;
-        const deltaY = this.endY - this.startY;
+        const deltaX = touch.clientX - this.startX;
+        const deltaY = touch.clientY - this.startY;
 
         this.isTracking = false;
 
         // Ignore vertical scrolling
-        if (Math.abs(deltaY) > Math.abs(deltaX)) {
+        if (Math.abs(deltaY) >= Math.abs(deltaX)) {
             return;
         }
 
-        // Ignore short movements
         if (Math.abs(deltaX) < this.minSwipeDistance) {
             return;
         }
 
         if (deltaX < 0) {
-
             this.navigateNext();
-
         } else {
-
             this.navigatePrevious();
-
         }
 
     },
 
+    getModules() {
+        return NEXUS_CONFIG.modules;
+    },
+
     navigateNext() {
 
-        const modules = RouterModules();
+        const modules = this.getModules();
 
         const currentIndex = modules.findIndex(
             module => module.id === Router.getCurrentView()
         );
 
-        if (currentIndex < modules.length - 1) {
-
-            Router.navigate(
-                modules[currentIndex + 1].id
-            );
-
+        if (currentIndex >= 0 && currentIndex < modules.length - 1) {
+            Router.navigate(modules[currentIndex + 1].id);
         }
 
     },
 
     navigatePrevious() {
 
-        const modules = RouterModules();
+        const modules = this.getModules();
 
         const currentIndex = modules.findIndex(
             module => module.id === Router.getCurrentView()
         );
 
         if (currentIndex > 0) {
-
-            Router.navigate(
-                modules[currentIndex - 1].id
-            );
-
+            Router.navigate(modules[currentIndex - 1].id);
         }
 
     }
 
 };
-
-// Get registered NEXUS modules
-function RouterModules() {
-
-    return window.NEXUS_CONFIG_MODULES || [];
-
-}
 
 export default GestureEngine;
